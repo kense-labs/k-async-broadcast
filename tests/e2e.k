@@ -1,0 +1,17 @@
+import std;
+import async_broadcast from "..";
+import os;
+import tasks;
+async fn deliver(b: async_broadcast::Bus) -> i64 { let _ = await delay_ms(3); return async_broadcast::publish_value(b, 99); }
+async fn read(id: u64) -> i64 { let x, ok = await async_broadcast::receive(id); return if ok { x } else { -1 }; }
+async fn main() {
+    var bus = async_broadcast::Bus { .. }; let a = async_broadcast::subscribe(bus, 1); let b = async_broadcast::subscribe(bus, 1);
+    let x, y, rc = await tasks::join3(read(a), read(b), deliver(bus)); assert(x == 99 && y == 99 && rc == 0);
+    let val, timely = await tasks::timeout(read(a), 2); assert(!timely);
+    assert(async_broadcast::publish_value(bus, 7) == 0 && await read(a) == 7);
+    assert(async_broadcast::broadcast_diagnostic(async_broadcast::publish_value(bus, 8)) == "subscriber full" && await read(b) == 7);
+    assert(async_broadcast::unsubscribe(bus, b) && !async_broadcast::unsubscribe(bus, b));
+    assert(async_broadcast::publish_value(bus, 9) == 0 && await read(a) == 9);
+    assert(async_broadcast::shutdown(bus) && !async_broadcast::shutdown(bus) && async_broadcast::publish_value(bus, 10) == 1);
+    print("E2E OK");
+}
