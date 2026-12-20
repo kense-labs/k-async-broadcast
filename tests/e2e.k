@@ -13,5 +13,6 @@ async fn main() {
     assert(async_broadcast::unsubscribe(bus, b) && !async_broadcast::unsubscribe(bus, b));
     assert(async_broadcast::publish_value(bus, 9) == 0 && await read(a) == 9);
     assert(async_broadcast::shutdown(bus) && !async_broadcast::shutdown(bus) && async_broadcast::publish_value(bus, 10) == 1);
+    var full = async_broadcast::Bus { .. }; for i in 64 { assert(async_broadcast::subscribe(full, 1) > 0); } assert(async_broadcast::subscribe(full, 1) == 0 && async_broadcast::shutdown(full));
     print("E2E OK");
 }
