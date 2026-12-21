@@ -1,15 +1,21 @@
-# 广播通道接口草案
+# async_broadcast API
 
-建议导入名为 `async_broadcast`。以下为讨论用伪签名，未承诺 K ABI。
+Namespace: `async_broadcast`
 
-```text
-publish_value(input, options) -> Result
-broadcast_diagnostic(error) -> Diagnostic
-```
+## Types
 
-| 契约 | 含义 |
-| --- | --- |
-| 输入 | 任务与调度事件，首个夹具使用「为广播通道构造最小有效任务与调度事件，调用 publish_value。对照组覆盖一个已完成任务和两个等待任务」 |
-| 成功 | 返回完成或取消结果，可按[验收用例](ACCEPTANCE.md)复核 |
-| 失败 | 保留错误分类和出错上下文。取消竞争后不得重复通知 |
-| 生命周期 | 调用方持有输入。跨调用保存的数据须显式复制或转移所有权 |
+- `struct Bus` — One-publisher, multi-subscriber broadcast bus (up to 64 subscribers).
+
+## Functions
+
+- `broadcast_diagnostic(rc: i64) -> const u8[:]` — Human-readable status string for `publish_value` return codes.
+- `is_closed(bus: Bus&) -> bool` — Return `true` if the bus has been shut down.
+- `subscriber_count(bus: Bus&) -> i64` — Return the number of active subscribers.
+- `subscribe(bus: Bus&, capacity: i64) -> u64` — Open a bounded subscriber channel (`1..=65536`), returning its ID or `0`.
+- `receiver(id: u64) -> channel::Channel<i64>` — Wrap a subscriber ID as a `channel::Channel<i64>`.
+- `pending(id: u64) -> i64` — Return the number of buffered unread items for subscriber `id`.
+- `try_receive(id: u64) -> i64, bool` — Non-blocking receive from subscriber `id`.
+- `publish_value(bus: Bus, value: i64) -> i64` — Atomically publish `value` to all subscribers (`0` ok, `1` closed/empty, `2` subscriber full, `3` channel failure).
+- `receive(id: u64) -> i64, bool` (async) — Await the next value for subscriber `id`.
+- `unsubscribe(bus: Bus&, id: u64) -> bool` — Close and release a single subscriber.
+- `shutdown(bus: Bus&) -> bool` — Close the bus and release all active subscribers.
